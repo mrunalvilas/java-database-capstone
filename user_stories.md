@@ -1,6 +1,6 @@
 # User Story Template 
 
-# Admin
+# Admin User Stories
 ## story Number 1
 **Title:**
 _As a [Admin], I want [Admin to be able to login], so that [Admin role is set up]._
@@ -65,7 +65,7 @@ _As a [Admin], I want [Admin to be able Run a stored procedure in MySQL CLI to g
 **Notes:**
 - [Create and run stored procedure based on role]
 
-# Patient
+# Patient User Stories
 ## Story Number 1
 
 **Title**:
@@ -157,7 +157,7 @@ _As a [Patient], I want [to book an hour-long appointment with a doctor], so tha
 - Appointment availability should be checked before confirming the booking.
 Only available time slots should be displayed.
 
-# Doctor
+# Doctor User Stories
 ## Story Number 1
 **Title:**  
 _As a [Doctor], I want [to log into the portal], so that [I can manage my appointments]._  
