@@ -30,7 +30,7 @@ public class Patient {
     private String password;
 
     @NotNull
-    @Pattern(regexp = "^[0-9]{10}$")
+    @Pattern(regexp = "\\d{10}", message = "Phone number must be 10 digits")
     private String phone;
 
     @NotNull
