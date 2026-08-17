@@ -9,6 +9,8 @@
 **Section 2: Numbered flow of data and control**
 - 1. User accesses AdminDashboard or Appointment pages.
 - 2. The action is routed to the appropriate Thymeleaf or REST controller.
-- 3. The controller calls the service layer, since service layer is using 2 kinds of repositories for different response types, it calls Mysql and mongoDB repo
-- 4. the repo Mysql is sending JPA entities for patient, doctor, appointment and admin, while mongoDB is sending document objects for prescription
-- 5. to retrieve both these responses DB access is essential
+- 3. The controller calls the service layer, since service layer is using 2 kinds of repositories for different response types
+- 4. It calls Mysql and mongoDB repo
+- 5. the repo Mysql is sending JPA entities for patient, doctor, appointment and admin, 
+- 6. while mongoDB is sending document objects for prescription
+- 7. to retrieve both these responses DB access is essential
