@@ -52,35 +52,34 @@ public class Service {
     // =========================================================
 
     public ResponseEntity<Map<String, String>> validateToken(
-            String token,
-            String user) {
+        String token,
+        String user) {
 
-        Map<String, String> response = new HashMap<>();
+    Map<String, String> response = new HashMap<>();
 
-        try {
+    try {
+        boolean valid = tokenService.validateToken(token, user);
 
-            boolean valid = tokenService.validateToken(token, user);
-
-            if (valid) {
-                response.put("message", "Token is valid");
-                return ResponseEntity.ok(response);
-            }
-
-            response.put("message", "Invalid or expired token");
-
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(response);
-
-        } catch (Exception e) {
-
+        if (!valid) {
             response.put("message", "Invalid or expired token");
 
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
                     .body(response);
         }
+
+        response.put("message", "Token valid");
+
+        return ResponseEntity.ok(response);
+
+    } catch (Exception e) {
+        response.put("message", "Invalid or expired token");
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(response);
     }
+}
 
     // =========================================================
     // 2. VALIDATE ADMIN

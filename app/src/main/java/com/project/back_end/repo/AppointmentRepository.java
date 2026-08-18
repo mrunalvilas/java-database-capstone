@@ -2,7 +2,7 @@ package com.project.back_end.repo;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -103,24 +103,13 @@ public interface AppointmentRepository
      * =========================================================
      */
 
-   //  @Query("""
-   //      SELECT a
-   //      FROM Appointment a
-   //      WHERE a.patient.id = :patientId
-   //      ORDER BY a.appointmentTime ASC
-   //      """)
-   //  List<Appointment> findByPatientId(
-   //          @Param("patientId") Long patientId
-   //  );
-
    @Query("""
-         SELECT a
-         FROM Appointment a
-         WHERE a.patientId = :patientId
-         ORDER BY a.appointmentTime ASC
-         """)
-   List<Appointment> findByPatientId(
-         @Param("patientId") Long patientId);
+    SELECT a
+    FROM Appointment a
+    WHERE a.patient.id = :patientId
+    ORDER BY a.appointmentTime ASC
+""")
+List<Appointment> findByPatientId(@Param("patientId") Long patientId);
 
 
     /*
@@ -133,13 +122,7 @@ public interface AppointmentRepository
      * 1 -> past
      */
 
-    @Query("""
-        SELECT a
-        FROM Appointment a
-        WHERE a.patient.id = :patientId
-          AND a.status = :status
-        ORDER BY a.appointmentTime ASC
-        """)
+    
     List<Appointment>
     findByPatient_IdAndStatusOrderByAppointmentTimeAsc(
             @Param("patientId") Long patientId,

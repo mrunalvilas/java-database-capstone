@@ -4,7 +4,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-
+import org.springframework.http.ResponseEntity;
+import java.util.Map;
 import com.project.back_end.services.Service;
 
 @Controller
@@ -32,18 +33,16 @@ public class DashboardController {
         /*
          * Validate the token for the Admin role.
          */
-        String error =
-                service.validateToken(token, "admin");
+        ResponseEntity<Map<String, String>> validation =
+        service.validateToken(token, "admin");
 
-
-        /*
-         * If token is valid, open Admin Dashboard.
-         */
-        if (error == null || error.isEmpty()) {
-
+        if (validation.getStatusCode().is2xxSuccessful()) {
             return "admin/adminDashboard";
         }
 
+        String error = validation.getBody() != null
+                ? validation.getBody().get("message")
+                : "Invalid or expired token";
 
         /*
          * If token is invalid, redirect to login/home page.
@@ -67,17 +66,16 @@ public class DashboardController {
         /*
          * Validate the token for the Doctor role.
          */
-        String error =
-                service.validateToken(token, "doctor");
 
+        ResponseEntity<Map<String, String>> validation = service.validateToken(token, "doctor");
 
-        /*
-         * If token is valid, open Doctor Dashboard.
-         */
-        if (error == null || error.isEmpty()) {
-
+        if (validation.getStatusCode().is2xxSuccessful()) {
             return "doctor/doctorDashboard";
         }
+
+        String error = validation.getBody() != null
+                ? validation.getBody().get("message")
+                : "Invalid or expired token";
 
 
         /*

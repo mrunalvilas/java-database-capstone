@@ -3,9 +3,11 @@ package com.project.back_end.services;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -349,34 +351,22 @@ public List<AppointmentDTO> filterAppointments(
      * the corresponding patient.
      */
 
-    @Transactional(readOnly = true)
-    public ResponseEntity<?> getPatientDetails(
-            String token) {
-
+     public ResponseEntity<?> getPatientDetails(String email) {
         try {
-
-            /*
-             * Extract email from JWT.
-             */
-            String email =
-                    tokenService.extractEmail(token);
-
-
-            /*
-             * Find patient using email.
-             */
-            return patientRepository
-                    .findByEmail(email)
-                    .orElse(null);
-
+            Optional<Patient> patient = patientRepository.findByEmail(email);
+    
+            if (patient == null) {
+                return ResponseEntity
+                        .status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("message", "Patient not found"));
+            }
+    
+            return ResponseEntity.ok(patient);
+    
         } catch (Exception e) {
-
-            logger.error(
-                    "Error retrieving patient details",
-                    e
-            );
-
-            return null;
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Internal server error"));
         }
     }
 
