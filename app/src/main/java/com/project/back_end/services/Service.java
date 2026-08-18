@@ -1,493 +1,659 @@
 package com.project.back_end.services;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
+
 
 import com.project.back_end.models.Admin;
+import com.project.back_end.models.Appointment;
 import com.project.back_end.models.Doctor;
+import com.project.back_end.DTO.Login;
 import com.project.back_end.models.Patient;
 import com.project.back_end.repo.AdminRepository;
 import com.project.back_end.repo.DoctorRepository;
 import com.project.back_end.repo.PatientRepository;
-import com.project.back_end.services.TokenService;
 
-@Service
+@org.springframework.stereotype.Service
 public class Service {
 
     private final TokenService tokenService;
     private final AdminRepository adminRepository;
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
+    private final DoctorService doctorService;
     private final PatientService patientService;
 
-
-    /*
-     * =========================================================
-     * CONSTRUCTOR INJECTION
-     * =========================================================
-     */
-
-    @Autowired
     public Service(
             TokenService tokenService,
             AdminRepository adminRepository,
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
+            DoctorService doctorService,
             PatientService patientService) {
 
         this.tokenService = tokenService;
         this.adminRepository = adminRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
+        this.doctorService = doctorService;
         this.patientService = patientService;
     }
 
+    // =========================================================
+    // 1. VALIDATE TOKEN
+    // =========================================================
 
-    /*
-     * =========================================================
-     * VALIDATE TOKEN
-     * =========================================================
-     *
-     * Validates whether a JWT token belongs to the
-     * expected role.
-     */
-
-    public String validateToken(
+    public ResponseEntity<Map<String, String>> validateToken(
             String token,
-            String role) {
+            String user) {
+
+        Map<String, String> response = new HashMap<>();
 
         try {
 
-            /*
-             * Delegate token validation to TokenService.
-             */
-            boolean valid =
-                    tokenService.validateToken(
-                            token,
-                            role
-                    );
+            boolean valid = tokenService.validateToken(token, user);
 
             if (valid) {
-                return "";
+                response.put("message", "Token is valid");
+                return ResponseEntity.ok(response);
             }
 
-            return "Invalid or expired token.";
+            response.put("message", "Invalid or expired token");
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(response);
 
         } catch (Exception e) {
 
-            return "Invalid or expired token.";
+            response.put("message", "Invalid or expired token");
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(response);
         }
     }
 
+    // =========================================================
+    // 2. VALIDATE ADMIN
+    // =========================================================
 
-    /*
-     * =========================================================
-     * VALIDATE ADMIN
-     * =========================================================
-     *
-     * Validates Admin login credentials and generates JWT.
-     */
+    public ResponseEntity<Map<String, String>> validateAdmin(
+            Admin receivedAdmin) {
 
-    public ResponseEntity<?> validateAdmin(String username, String password) {
+        Map<String, String> response = new HashMap<>();
 
-    try {
+        try {
 
-        // Find admin by username
-        Admin admin = adminRepository.findByUsername(username);
+            if (receivedAdmin == null ||
+                    receivedAdmin.getUsername() == null ||
+                    receivedAdmin.getPassword() == null) {
 
-        // Admin does not exist
-        if (admin == null) {
+                response.put("message", "Username and password are required");
+
+                return ResponseEntity
+                        .badRequest()
+                        .body(response);
+            }
+
+            Admin admin =
+                    adminRepository.findByUsername(
+                            receivedAdmin.getUsername());
+
+            if (admin == null) {
+
+                response.put("message", "Invalid username or password");
+
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(response);
+            }
+
+            if (!admin.getPassword()
+                    .equals(receivedAdmin.getPassword())) {
+
+                response.put("message", "Invalid username or password");
+
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(response);
+            }
+
+            String token =
+                    tokenService.generateToken(
+                            admin.getUsername());
+
+            response.put("token", token);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+
+            response.put("message", "Error while validating admin");
+
             return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body("Invalid username or password");
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(response);
         }
-
-        // Check password
-        if (!admin.getPassword().equals(password)) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body("Invalid username or password");
-        }
-
-        // Generate JWT token
-        String token = tokenService.generateToken(
-                admin.getUsername()
-        );
-
-        // Return token directly
-        return ResponseEntity.ok(token);
-
-    } catch (Exception e) {
-
-        // logger.error("Error during admin login", e);
-
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("An error occurred during admin login");
     }
-}
 
+    // =========================================================
+    // 3. FILTER DOCTORS
+    // =========================================================
 
-    /*
-     * =========================================================
-     * FILTER DOCTORS
-     * =========================================================
-     *
-     * Filters doctors by name, specialty and time.
-     */
-
-    public List<Doctor> filterDoctor(
+    public Map<String, Object> filterDoctor(
             String name,
             String specialty,
             String time) {
 
-        /*
-         * No filters.
-         *
-         * Return all doctors.
-         */
-        if (isEmpty(name)
-                && isEmpty(specialty)
-                && isEmpty(time)) {
-
-            return doctorRepository.findAll();
+        if (name == null || name.trim().isEmpty()) {
+            name = null;
         }
 
+        if (specialty == null || specialty.trim().isEmpty()) {
+            specialty = null;
+        }
 
-        /*
-         * Filtering logic.
-         *
-         * Adjust these repository calls according
-         * to your actual repository methods.
-         */
+        if (time == null || time.trim().isEmpty()) {
+            time = null;
+        }
 
-        if (!isEmpty(name)
-                && !isEmpty(specialty)
-                && !isEmpty(time)) {
+        // No filters
+        if (name == null &&
+                specialty == null &&
+                time == null) {
 
-            return doctorRepository
-                    .findByNameAndSpecializationAndAvailableTimes(
+            Map<String, Object> response = new HashMap<>();
+
+            response.put("doctors", doctorService.getDoctors());
+
+            return response;
+        }
+
+        // Name + Specialty + Time
+        if (name != null &&
+                specialty != null &&
+                time != null) {
+
+            return doctorService
+                    .filterDoctorsByNameSpecilityandTime(
                             name,
                             specialty,
-                            time
-                    );
+                            time);
         }
 
+        // Name + Time
+        if (name != null && time != null) {
 
-        if (!isEmpty(name)
-                && !isEmpty(specialty)) {
-
-            return doctorRepository
-                    .findByNameAndSpecialization(
+            return doctorService
+                    .filterDoctorByNameAndTime(
                             name,
-                            specialty
-                    );
+                            time);
         }
 
+        // Name + Specialty
+        if (name != null && specialty != null) {
 
-        if (!isEmpty(name)
-                && !isEmpty(time)) {
-
-            return doctorRepository
-                    .findByNameAndAvailableTimes(
+            return doctorService
+                    .filterDoctorByNameAndSpecility(
                             name,
-                            time
-                    );
+                            specialty);
         }
 
+        // Specialty + Time
+        if (specialty != null && time != null) {
 
-        if (!isEmpty(specialty)
-                && !isEmpty(time)) {
-
-            return doctorRepository
-                    .findBySpecializationAndAvailableTimes(
+            return doctorService
+                    .filterDoctorByTimeAndSpecility(
                             specialty,
-                            time
-                    );
+                            time);
         }
 
+        // Name only
+        if (name != null) {
 
-        if (!isEmpty(name)) {
-
-            return doctorRepository
-                    .findByNameContainingIgnoreCase(name);
+            return doctorService
+                    .findDoctorByName(name);
         }
 
+        // Specialty only
+        if (specialty != null) {
 
-        if (!isEmpty(specialty)) {
-
-            return doctorRepository
-                    .findBySpecialization(
-                            specialty
-                    );
+            return doctorService
+                    .filterDoctorBySpecility(specialty);
         }
 
-
-        if (!isEmpty(time)) {
-
-            return doctorRepository
-                    .findByAvailableTimes(time);
-        }
-
-
-        return doctorRepository.findAll();
+        // Time only
+        return doctorService
+                .filterDoctorsByTime(time);
     }
 
-
-    /*
-     * =========================================================
-     * VALIDATE APPOINTMENT
-     * =========================================================
-     *
-     * Return values:
-     *
-     *  1  -> appointment time is available
-     *  0  -> appointment time is unavailable
-     * -1  -> doctor does not exist
-     */
+    // =========================================================
+    // 4. VALIDATE APPOINTMENT
+    // =========================================================
 
     public int validateAppointment(
-            String doctorId,
-            String date,
-            String requestedTime) {
+        String doctorId,
+        String date,
+        String requestedTime) {
 
-        /*
-         * Find doctor.
-         */
-        Doctor doctor =
-                doctorRepository
-                        .findById(doctorId)
-                        .orElse(null);
+    try {
 
+        if (doctorId == null ||
+                date == null ||
+                requestedTime == null) {
+            return 0;
+        }
 
-        /*
-         * Doctor doesn't exist.
-         */
-        if (doctor == null) {
+        Long id = Long.parseLong(doctorId);
+
+        LocalDate appointmentDate =
+                LocalDate.parse(date);
+
+        LocalTime appointmentTime;
+
+        try {
+            appointmentTime =
+                    LocalTime.parse(requestedTime);
+        } catch (Exception e) {
+
+            // Supports values such as "10:00 AM"
+            java.time.format.DateTimeFormatter formatter =
+                    java.time.format.DateTimeFormatter.ofPattern(
+                            "h:mm a");
+
+            appointmentTime =
+                    LocalTime.parse(
+                            requestedTime.trim().toUpperCase(),
+                            formatter);
+        }
+
+        Optional<Doctor> doctor =
+                doctorRepository.findById(id);
+
+        // Doctor does not exist
+        if (doctor.isEmpty()) {
             return -1;
         }
 
-
-        /*
-         * Get available slots for the requested date.
-         *
-         * The exact implementation depends on
-         * your Doctor model.
-         */
         List<String> availableSlots =
-                doctor.getAvailableTimes();
+                doctorService.getDoctorAvailability(
+                        id,
+                        appointmentDate);
 
+        if (availableSlots == null ||
+                availableSlots.isEmpty()) {
+            return 0;
+        }
 
-        /*
-         * Check requested appointment time.
-         */
-        if (availableSlots != null) {
+        for (String slot : availableSlots) {
 
-            for (String slot : availableSlots) {
+            if (slot == null) {
+                continue;
+            }
 
-                if (slot.equals(requestedTime)) {
-                    return 1;
+            LocalTime slotTime = null;
+
+            try {
+
+                slotTime =
+                        LocalTime.parse(slot.trim());
+
+            } catch (Exception e) {
+
+                try {
+
+                    java.time.format.DateTimeFormatter formatter =
+                            java.time.format.DateTimeFormatter.ofPattern(
+                                    "h:mm a");
+
+                    slotTime =
+                            LocalTime.parse(
+                                    slot.trim().toUpperCase(),
+                                    formatter);
+
+                } catch (Exception ignored) {
+                    // Ignore invalid slot
                 }
+            }
+
+            if (slotTime != null &&
+                    slotTime.equals(appointmentTime)) {
+
+                return 1;
             }
         }
 
+        return 0;
 
-        /*
-         * Requested time is unavailable.
-         */
+    } catch (Exception e) {
+
         return 0;
     }
-
-
-    /*
-     * =========================================================
-     * VALIDATE PATIENT
-     * =========================================================
-     *
-     * Ensures email and phone are unique.
-     */
-
-    public boolean validatePatient(
-            String email,
-            String phone) {
-
-        /*
-         * Check email.
-         */
-        if (patientRepository
-                .findByEmail(email)
-                .isPresent()) {
-
-            return false;
-        }
-
-
-        /*
-         * Check phone.
-         */
-        if (patientRepository
-                .findByPhone(phone)
-                .isPresent()) {
-
-            return false;
-        }
-
-
-        /*
-         * Patient can be registered.
-         */
-        return true;
-    }
-
-
-    /*
-     * =========================================================
-     * VALIDATE PATIENT LOGIN
-     * =========================================================
-     */
-
-    public ResponseEntity<?> validatePatientLogin(
-            String email,
-            String password) {
+}
+    public int validateAppointment(
+            Appointment appointment) {
 
         try {
 
-            /*
-             * Find patient by email.
-             */
-            Patient patient =
-                    patientRepository
-                            .findByEmail(email)
-                            .orElse(null);
+            if (appointment == null ||
+                    appointment.getDoctor() == null ||
+                    appointment.getAppointmentTime() == null) {
 
-
-            /*
-             * Patient doesn't exist.
-             */
-            if (patient == null) {
-
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body("Invalid email or password.");
+                return 0;
             }
 
+            Long doctorId =
+                    appointment.getDoctor().getId();
 
-            /*
-             * Validate password.
-             */
-            if (!patient.getPassword()
-                    .equals(password)) {
+            LocalDateTime appointmentDateTime =
+                    appointment.getAppointmentTime();
 
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body("Invalid email or password.");
+            LocalDate date =
+                    appointmentDateTime.toLocalDate();
+
+            LocalTime requestedTime =
+                    appointmentDateTime.toLocalTime();
+
+            // Check whether doctor exists
+            Optional<Doctor> doctor =
+                    doctorRepository.findById(doctorId);
+
+            if (doctor.isEmpty()) {
+                return -1;
             }
 
+            // Get doctor's available slots
+            List<String> availableSlots =
+                    doctorService.getDoctorAvailability(
+                            doctorId,
+                            date);
+
+            if (availableSlots == null ||
+                    availableSlots.isEmpty()) {
+
+                return 0;
+            }
 
             /*
-             * Generate JWT.
+             * Compare requested appointment time
+             * with doctor's available time slots.
+             *
+             * Example:
+             * requestedTime = 10:00
+             * availableSlots = ["10:00", "11:00", "14:00"]
              */
-            String token =
-                    tokenService.generateToken(
-                            patient.getEmail()
-                    );
 
+            for (String slot : availableSlots) {
 
-            return ResponseEntity.ok(token);
+                if (slot == null) {
+                    continue;
+                }
+
+                try {
+
+                    LocalTime slotTime =
+                            LocalTime.parse(slot);
+
+                    if (slotTime.equals(requestedTime)) {
+                        return 1;
+                    }
+
+                } catch (Exception ignored) {
+
+                    /*
+                     * Handles slots such as:
+                     * "10:00 AM"
+                     * "10 AM"
+                     *
+                     * if your Doctor model stores them
+                     * in a different format.
+                     */
+
+                    String normalized =
+                            slot.trim()
+                                    .toUpperCase();
+
+                    try {
+
+                        java.time.format.DateTimeFormatter formatter =
+                                java.time.format.DateTimeFormatter.ofPattern(
+                                        "h:mm a");
+
+                        LocalTime slotTime =
+                                LocalTime.parse(
+                                        normalized,
+                                        formatter);
+
+                        if (slotTime.equals(requestedTime)) {
+                            return 1;
+                        }
+
+                    } catch (Exception ignoredAgain) {
+                        // Ignore invalid slot format
+                    }
+                }
+            }
+
+            return 0;
 
         } catch (Exception e) {
 
+            return 0;
+        }
+    }
+
+    // =========================================================
+    // 5. VALIDATE PATIENT
+    // =========================================================
+
+    public boolean validatePatient(
+            Patient patient) {
+
+        try {
+
+            if (patient == null) {
+                return false;
+            }
+
+            String email =
+                    patient.getEmail();
+
+            String phone =
+                    patient.getPhone();
+
+            Optional<Patient> existingPatient =
+                    patientRepository
+                            .findByEmailOrPhone(
+                                    email,
+                                    phone);
+
+            // Patient already exists
+            if (existingPatient.isPresent()) {
+                return false;
+            }
+
+            // Patient does not exist
+            return true;
+
+        } catch (Exception e) {
+
+            return false;
+        }
+    }
+
+    // =========================================================
+    // 6. VALIDATE PATIENT LOGIN
+    // =========================================================
+
+    public ResponseEntity<Map<String, String>> validatePatientLogin(
+            Login login) {
+
+        Map<String, String> response =
+                new HashMap<>();
+
+        try {
+
+            if (login == null ||
+                    login.getIdentifier() == null ||
+                    login.getPassword() == null) {
+
+                response.put(
+                        "message",
+                        "Email and password are required");
+
+                return ResponseEntity
+                        .badRequest()
+                        .body(response);
+            }
+
+            String email =
+                    login.getIdentifier();
+
+            Optional<Patient> patientOptional =
+                    patientRepository
+                            .findByEmail(email);
+
+            if (patientOptional.isEmpty()) {
+
+                response.put(
+                        "message",
+                        "Invalid email or password");
+
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(response);
+            }
+
+            Patient patient =
+                    patientOptional.get();
+
+            if (!patient.getPassword()
+                    .equals(login.getPassword())) {
+
+                response.put(
+                        "message",
+                        "Invalid email or password");
+
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(response);
+            }
+
+            String token =
+                    tokenService.generateToken(email);
+
+            response.put("token", token);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+
+            response.put(
+                    "message",
+                    "Error while validating patient");
+
             return ResponseEntity
                     .status(
-                            HttpStatus.INTERNAL_SERVER_ERROR
-                    )
-                    .body("Unable to process login.");
+                            HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(response);
         }
     }
 
+    // =========================================================
+    // 7. FILTER PATIENT APPOINTMENTS
+    // =========================================================
 
-    /*
-     * =========================================================
-     * FILTER PATIENT APPOINTMENTS
-     * =========================================================
-     */
-
-    public Object filterPatient(
-            String token,
+    public ResponseEntity<Map<String, Object>> filterPatient(
             String condition,
-            String doctorName) {
+            String name,
+            String token) {
 
-        /*
-         * Extract patient email from JWT.
-         */
-        String email =
-                tokenService.extractEmail(token);
+        Map<String, Object> response =
+                new HashMap<>();
 
+        try {
 
-        /*
-         * No filters.
-         */
-        if (isEmpty(condition)
-                && isEmpty(doctorName)) {
+            // Extract patient email from JWT
+            String email =
+                    tokenService.extractEmail(token);
 
-            return patientService
-                    .getAllAppointments(email);
+            List<?> appointments;
+
+            boolean hasCondition =
+                    condition != null &&
+                    !condition.trim().isEmpty();
+
+            boolean hasDoctorName =
+                    name != null &&
+                    !name.trim().isEmpty();
+
+            // Condition + Doctor name
+            if (hasCondition && hasDoctorName) {
+
+                appointments =
+                        patientService
+                                .filterByDoctorAndCondition(
+                                        email,
+                                        name,
+                                        condition);
+
+            }
+
+            // Condition only
+            else if (hasCondition) {
+
+                appointments =
+                        patientService
+                                .filterByCondition(
+                                        email,
+                                        condition);
+
+            }
+
+            // Doctor name only
+            else if (hasDoctorName) {
+
+                appointments =
+                        patientService
+                                .filterByDoctorName(
+                                        email,
+                                        name);
+
+            }
+
+            // No filters
+            else {
+
+                appointments =
+                        patientService
+                                .getAllAppointments(email);
+            }
+
+            response.put(
+                    "appointments",
+                    appointments);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+
+            response.put(
+                    "message",
+                    "Error filtering patient appointments");
+
+            return ResponseEntity
+                    .status(
+                            HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(response);
         }
-
-
-        /*
-         * Both filters.
-         */
-        if (!isEmpty(condition)
-                && !isEmpty(doctorName)) {
-
-            return patientService
-                    .filterAppointments(
-                            email,
-                            condition,
-                            doctorName
-                    );
-        }
-
-
-        /*
-         * Condition only.
-         */
-        if (!isEmpty(condition)) {
-
-            return patientService
-                    .filterByCondition(
-                            email,
-                            condition
-                    );
-        }
-
-
-        /*
-         * Doctor name only.
-         */
-        return patientService
-                .filterByDoctorName(
-                        email,
-                        doctorName
-                );
-    }
-
-
-    /*
-     * =========================================================
-     * HELPER METHOD
-     * =========================================================
-     */
-
-    private boolean isEmpty(String value) {
-
-        return value == null
-                || value.trim().isEmpty()
-                || value.equalsIgnoreCase("null");
     }
 }

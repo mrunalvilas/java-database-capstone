@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,6 +74,59 @@ public class PatientService {
             return 0;
         }
     }
+
+
+    public List<AppointmentDTO> filterByDoctorAndCondition(
+        String email,
+        String doctorName,
+        String condition) {
+
+    try {
+
+        Patient patient =
+                patientRepository.findByEmail(email)
+                        .orElse(null);
+
+        if (patient == null) {
+            return List.of();
+        }
+
+        Long patientId = patient.getId();
+
+        int status;
+
+        if ("future".equalsIgnoreCase(condition)) {
+            status = 0;
+        } else if ("past".equalsIgnoreCase(condition)) {
+            status = 1;
+        } else {
+            return List.of();
+        }
+
+        List<Appointment> appointments =
+                appointmentRepository
+                        .findByDoctor_NameContainingIgnoreCaseAndPatient_IdAndStatus(
+                                doctorName,
+                                patientId,
+                                status
+                        );
+
+        return appointments
+                .stream()
+                .map(this::convertToDTO)
+                .toList();
+
+    } catch (Exception e) {
+
+        logger.error(
+                "Error filtering appointments by doctor and condition for patient: {}",
+                email,
+                e
+        );
+
+        return List.of();
+    }
+}
 
 
     /*
@@ -163,6 +217,9 @@ public List<AppointmentDTO> filterAppointments(
         return List.of();
     }
 }
+
+
+
 
     /*
      * =========================================================
@@ -281,49 +338,6 @@ public List<AppointmentDTO> filterAppointments(
      * =========================================================
      */
 
-    public List<AppointmentDTO> filterByDoctorAndCondition(
-        Long patientId,
-        String doctorName,
-        String condition) {
-
-    try {
-
-        Integer status;
-
-        if ("future".equalsIgnoreCase(condition)) {
-            status = 0;
-        } else if ("past".equalsIgnoreCase(condition)) {
-            status = 1;
-        } else {
-            return List.of();
-        }
-
-        List<Appointment> appointments =
-                appointmentRepository
-                        .findByDoctor_NameContainingIgnoreCaseAndPatient_IdAndStatus(
-                                doctorName,
-                                patientId,
-                                status
-                        );
-
-        return appointments
-                .stream()
-                .map(this::convertToDTO)
-                .toList();
-
-    } catch (Exception e) {
-
-        logger.error(
-                "Error filtering appointments for patient {} by doctor {}: {}",
-                patientId,
-                doctorName,
-                e.getMessage(),
-                e
-        );
-
-        return List.of();
-    }
-}
 
 
     /*
@@ -336,7 +350,7 @@ public List<AppointmentDTO> filterAppointments(
      */
 
     @Transactional(readOnly = true)
-    public Patient getPatientDetails(
+    public ResponseEntity<?> getPatientDetails(
             String token) {
 
         try {
