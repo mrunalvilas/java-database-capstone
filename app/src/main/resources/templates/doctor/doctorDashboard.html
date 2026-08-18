@@ -1,101 +1,123 @@
 <!-- doctorDashboard.html -->
 
-<!-- 
-Step-by-Step Explanation of `doctorDashboard.html`
-This file defines the Doctor Dashboard interface, allowing doctors to view and manage their patient appointments, search records, and access patient prescriptions.
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-1. Label the File
+<head>
 
-   * Add a comment at the top to identify the file as `doctorDashboard.html`.
+    <!-- Character Encoding -->
+    <meta charset="UTF-8">
 
-2. Declare the Document Type
+    <!-- Favicon -->
+    <link rel="icon"
+          type="image/png"
+          th:href="@{/assets/images/logo/logo.png}">
 
-   * Use `<!DOCTYPE html>` to define the document as an HTML5 file for consistent behavior across modern browsers.
+    <!-- Page Title -->
+    <title>Doctor Dashboard</title>
 
-3. Begin the HTML Document with Thymeleaf Namespace
+    <!-- CSS -->
+    <link rel="stylesheet"
+          th:href="@{/assets/css/adminDashboard.css}">
 
-   * The `<html>` tag includes `xmlns:th="http://www.thymeleaf.org"` to enable Thymeleaf-specific attributes used in Spring Boot applications.
+    <link rel="stylesheet"
+          th:href="@{/assets/css/doctorDashboard.css}">
 
-4. Head Section – Metadata and Assets
+    <link rel="stylesheet"
+          th:href="@{/assets/css/style.css}">
 
-   * Start the `<head>` section to include essential meta information, styles, and scripts.
+    <!-- Common JavaScript -->
+    <script th:src="@{/js/render.js}" defer></script>
+    <script th:src="@{/js/util.js}" defer></script>
+    <script th:src="@{/js/components/header.js}" defer></script>
+    <script th:src="@{/js/components/footer.js}" defer></script>
 
-5. Set Character Encoding
+</head>
 
-   * Use `<meta charset="UTF-8">` to support all text characters and prevent encoding issues.
+<body onload="renderContent()">
 
-6. Set the Favicon
+    <!-- Main Container -->
+    <div class="container">
 
-   * Add a favicon using Thymeleaf pathing: 
-     `<link rel="icon" type="image/png" th:href="@{/assets/images/logo/logo.png}" />`
+        <!-- Page Wrapper -->
+        <div class="wrapper">
 
-7. Set the Page Title
+            <!-- Header Placeholder -->
+            <div id="header"></div>
 
-   * Title the page `"Doctor Dashboard"` to show it in the browser tab.
+            <!-- Main Dashboard Content -->
+            <main class="main-content">
 
-8. Link CSS Stylesheets
+                <!-- Dashboard Heading -->
+                <h2>Doctor Dashboard</h2>
 
-   * Include necessary CSS files:
-     - `adminDashboard.css` (for shared layout styles with admin interface)
-     - `doctorDashboard.css` (for doctor-specific styles)
-     - `style.css` (for general UI components)
+                <!-- Search Bar -->
+                <div class="search-container">
 
-9. Link JavaScript Files (with `defer`)
+                    <input
+                        type="text"
+                        id="searchBar"
+                        class="searchBar"
+                        placeholder="Search Bar for custom output">
 
-   * Load scripts using Thymeleaf's `th:src` and `defer` attribute to prevent blocking rendering:
-     - `render.js` – Handles common rendering logic.
-     - `util.js` – Provides utility functions.
-     - `header.js` and `footer.js` – Dynamically inject header/footer.
-     - `doctorDashboard.js` – Contains dashboard logic for doctor functionality, loaded as a module.
+                </div>
 
-10. Close the Head and Begin the Body
+                <!-- Filter Controls -->
+                <div class="filter-container">
 
-    * Begin the visible part of the webpage using `<body onload="renderContent()">`, which calls a JavaScript function after loading.
+                    <!-- Today's Appointments -->
+                    <button
+                        type="button"
+                        id="todayButton">
+                        Today's Appointments
+                    </button>
 
-11. Create the Main Container
+                    <!-- Date Picker -->
+                    <input
+                        type="date"
+                        id="datePicker">
 
-    * Use `<div class="container">` to wrap all content and structure the page.
+                </div>
 
-12. Add a Wrapper for Page Content
+                <!-- Patient Table -->
+                <div class="table-container">
 
-    * Nest elements inside a `wrapper` div for structured layout control.
+                    <table>
 
-13. Insert a Header Placeholder
+                        <thead>
+                            <tr>
+                                <th>Patient ID</th>
+                                <th>Name</th>
+                                <th>Phone No.</th>
+                                <th>Email</th>
+                                <th>Prescription</th>
+                            </tr>
+                        </thead>
 
-    * Add `<div id="header"></div>` where the dynamic header will be injected.
+                        <tbody id="patientTableBody">
+                            <!-- Patient records will be added dynamically -->
+                        </tbody>
 
-14. Define the Main Content Area
+                    </table>
 
-    * Use `<div class="main-content">` for the central section of the dashboard.
+                </div>
 
-15. Add a Search Bar
+            </main>
 
-    * Include an input field with `id="searchBar"` for doctors to search patients or data:
-      ```html
-      <input type="text" id="searchBar" class="searchBar" placeholder="Search Bar for custom output" />
-      ```
+            <!-- Footer Placeholder -->
+            <div id="footer"></div>
 
-16. Add Filter Controls
+        </div>
 
-    * Include a filter section:
-      - A button (`#todayButton`) to view today's appointments.
-      - A date picker (`#datePicker`) to select specific dates.
+    </div>
 
-17. Add a Patient Table
+    <!-- Doctor Dashboard JavaScript -->
+    <script
+        type="module"
+        th:src="@{/js/doctorDashboard.js}"
+        defer>
+    </script>
 
-    * Display a table to list patient data:
-      - Headers: Patient ID, Name, Phone No., Email, and Prescription.
-      - Body: `<tbody id="patientTableBody"></tbody>` for dynamic content insertion.
+</body>
 
-18. Insert a Footer Placeholder
-
-    * Use `<div id="footer"></div>` to load a common footer via JavaScript.
-
-19. Close the Wrapper and Container
-
-    * Close `wrapper` and `container` divs to maintain structural integrity.
-
-20. End the Body and HTML
-
-    * Properly close the `<body>` and `<html>` tags to complete the document.
- -->
+</html>

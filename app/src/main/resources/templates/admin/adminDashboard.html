@@ -1,109 +1,125 @@
 <!-- adminDashboard.html -->
 
-<!-- 
-Step-by-Step Explanation of `adminDashboard.html`
-This file creates the Admin Dashboard interface for managing doctor-related data 
-with search, filter, and modal functionality.
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
+<head>
+    <!-- Character Encoding -->
+    <meta charset="UTF-8">
 
-1. Declare the Document Type
+    <!-- Favicon -->
+    <link rel="icon"
+          type="image/png"
+          th:href="@{/assets/images/logo/logo.png}">
 
-   * Use `<!DOCTYPE html>` to ensure HTML5 standards for consistent rendering across browsers.
+    <!-- Page Title -->
+    <title>Admin Dashboard</title>
 
-2. Begin the HTML Document with Thymeleaf Namespace
+    <!-- CSS -->
+    <link rel="stylesheet"
+          th:href="@{/assets/css/adminDashboard.css}">
 
-   * Add the `<html>` tag with `xmlns:th="http://www.thymeleaf.org"` to allow Thymeleaf-specific attributes in Spring-based apps.
+    <link rel="stylesheet"
+          th:href="@{/assets/css/style.css}">
 
-3. Head Section – Metadata and Resources
+    <!-- JavaScript -->
+    <script th:src="@{/js/render.js}" defer></script>
+    <script th:src="@{/js/util.js}" defer></script>
+    <script th:src="@{/js/components/header.js}" defer></script>
+    <script th:src="@{/js/components/footer.js}" defer></script>
+</head>
 
-   * Open the `<head>` section for meta info and links to assets and scripts.
+<body onload="renderContent()">
 
-4. Set Character Encoding
+    <!-- Main Container -->
+    <div class="container">
 
-   * Use UTF-8 to support all characters and prevent encoding issues.
+        <!-- Page Wrapper -->
+        <div class="wrapper">
 
-5. Set the Favicon
+            <!-- Header Placeholder -->
+            <div id="header"></div>
 
-   * Add a favicon for browser tabs using Thymeleaf pathing: 
-     `<link rel="icon" type="image/png" th:href="@{/assets/images/logo/logo.png}" />`.
+            <!-- Main Dashboard Content -->
+            <main class="main-content">
 
-6. Set the Page Title
+                <!-- Dashboard Heading -->
+                <h2>Admin Dashboard</h2>
 
-   * Give the page a title, e.g., `"Admin Dashboard"`, which will show in the browser tab.
+                <!-- Search Bar -->
+                <div class="search-container">
+                    <input
+                        type="text"
+                        id="searchBar"
+                        placeholder="Search doctors..."
+                    >
+                </div>
 
-7. Link CSS Stylesheets
+                <!-- Filters -->
+                <div class="filter-container">
 
-   * Include dashboard-specific styles and global site-wide styles:
-     - `adminDashboard.css` for layout and design of this page.
-     - `style.css` for shared UI components.
+                    <!-- AM / PM Filter -->
+                    <select id="timeFilter">
+                        <option value="">Select Time</option>
+                        <option value="AM">AM</option>
+                        <option value="PM">PM</option>
+                    </select>
 
-8. Link JavaScript Files (with `defer`)
+                    <!-- Specialty Filter -->
+                    <select id="specialtyFilter">
+                        <option value="">Select Specialty</option>
+                        <option value="Cardiologist">Cardiologist</option>
+                        <option value="Dentist">Dentist</option>
+                        <option value="Dermatologist">Dermatologist</option>
+                        <option value="Neurologist">Neurologist</option>
+                        <option value="Pediatrician">Pediatrician</option>
+                    </select>
 
-   * Use Thymeleaf's `th:src` to include JS components and utilities:
-     - `render.js` (rendering content)
-     - `util.js` (utility functions)
-     - `header.js` and `footer.js` (for dynamic header/footer)
-   * Use `defer` so scripts execute after the HTML is fully parsed.
+                </div>
 
-9. Close the Head and Begin the Body
+                <!-- Dynamic Content -->
+                <div id="content"></div>
 
-    * Start the visible part of the webpage. `onload="renderContent()"` is used to call a function when the page is ready.
+            </main>
 
-10. Create the Container
+            <!-- Footer Placeholder -->
+            <div id="footer"></div>
 
-    * Add a `div` with class `container` for layout control.
+        </div>
+    </div>
 
-11. Add a Wrapper Inside the Container
+    <!-- Modal -->
+    <div id="modal" class="modal">
 
-    * Wrap page elements with a `wrapper` div to maintain consistent spacing and organization.
+        <div class="modal-content">
 
-12. Insert a Header Placeholder
+            <!-- Close Button -->
+            <button
+                type="button"
+                class="close"
+                id="closeModal">
+                &times;
+            </button>
 
-    * Add `<div id="header"></div>` for injecting the header via JavaScript.
+            <!-- Dynamic Modal Content -->
+            <div id="modal-body"></div>
 
-13. Define the Main Section
+        </div>
 
-    * Use `<main class="main-content">` for the central dashboard area.
+    </div>
 
-14. Add a Search Bar
+    <!-- Page-Specific JavaScript -->
+    <script
+        type="module"
+        th:src="@{/js/adminDashboard.js}"
+        defer>
+    </script>
 
-    * Add an input field with `id="searchBar"` for admin to search content dynamically.
+    <script
+        type="module"
+        th:src="@{/js/doctorDashboard.js}"
+        defer>
+    </script>
 
-15. Add Filter Dropdowns
-
-    * Use two `<select>` elements:
-      - One for time (AM/PM).
-      - One for filtering by medical specialty (Cardiologist, Dentist, etc.).
-
-16. Add Content Display Area
-
-    * Insert a `<div id="content"></div>` for dynamic injection of doctor cards or data.
-
-17. Add a Footer Placeholder
-
-    * Use `<div id="footer"></div>` for a JavaScript-rendered footer.
-
-18. Add Modal Structure
-
-    * Include a modal with:
-      - A close button (`&times;`)
-      - A content area (`#modal-body`) for displaying popup information or forms.
-
-19. Include Page-Specific JavaScript Modules
-
-    * Load JavaScript specific to the admin dashboard:
-      - `adminDashboard.js` for dashboard logic.
-      - `doctorCard.js` for rendering doctor information cards.
-    * Use `type="module"` and `defer` for modern and non-blocking loading.
-
-    HINT:
-        `<script type="module" src="../../static/js/adminDashboard.js" defer></script>`
-        `<script type="module" src="../../static/js/doctorDashboard.js" defer></script>`
-        
-        
-20. Close the Body and HTML Tags
-
-    * Finish the structure by properly closing all tags.
-
- -->
-
+</body>
+</html>
