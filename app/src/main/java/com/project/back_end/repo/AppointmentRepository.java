@@ -43,11 +43,19 @@ public interface AppointmentRepository
         Integer status
    );
 
+   List<Appointment> findByPatient_IdAndDoctor_NameContainingIgnoreCaseAndStatus(
+        Long patientId,
+        String doctorName,
+        Integer status
+);
+
 
    List<Appointment> findByPatient_IdAndDoctor_NameContainingIgnoreCase(
         Long patientId,
         String doctorName
    );
+
+   List<Appointment> findByPatient_Id(Long patientId);
     /*
      * =========================================================
      * GET DOCTOR APPOINTMENTS BY PATIENT NAME + TIME RANGE

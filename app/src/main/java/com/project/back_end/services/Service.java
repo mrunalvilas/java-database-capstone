@@ -10,9 +10,9 @@ import org.springframework.stereotype.Service;
 import com.project.back_end.models.Admin;
 import com.project.back_end.models.Doctor;
 import com.project.back_end.models.Patient;
-import com.project.back_end.repositories.AdminRepository;
-import com.project.back_end.repositories.DoctorRepository;
-import com.project.back_end.repositories.PatientRepository;
+import com.project.back_end.repo.AdminRepository;
+import com.project.back_end.repo.DoctorRepository;
+import com.project.back_end.repo.PatientRepository;
 import com.project.back_end.services.TokenService;
 
 @Service
@@ -92,69 +92,44 @@ public class Service {
      * Validates Admin login credentials and generates JWT.
      */
 
-    public ResponseEntity<?> validateAdmin(
-            String username,
-            String password) {
+    public ResponseEntity<?> validateAdmin(String username, String password) {
 
-        try {
+    try {
 
-            /*
-             * Find admin using username.
-             */
-            Admin admin =
-                    adminRepository
-                            .findByUsername(username);
+        // Find admin by username
+        Admin admin = adminRepository.findByUsername(username);
 
-            /*
-             * Admin does not exist.
-             */
-            if (admin == null) {
-
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body("Invalid username or password.");
-            }
-
-
-            /*
-             * Validate password.
-             *
-             * For production applications, passwords
-             * should be stored using BCrypt rather than
-             * plain text.
-             */
-            if (!admin.getPassword().equals(password)) {
-
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body("Invalid username or password.");
-            }
-
-
-            /*
-             * Generate JWT token.
-             */
-            String token =
-                    tokenService.generateToken(
-                            admin.getUsername(),
-                            "admin"
-                    );
-
-
-            /*
-             * Return token.
-             */
-            return ResponseEntity.ok(
-                    new LoginResponse(token)
-            );
-
-        } catch (Exception e) {
-
+        // Admin does not exist
+        if (admin == null) {
             return ResponseEntity
-                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Unable to process admin login.");
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body("Invalid username or password");
         }
+
+        // Check password
+        if (!admin.getPassword().equals(password)) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body("Invalid username or password");
+        }
+
+        // Generate JWT token
+        String token = tokenService.generateToken(
+                admin.getUsername()
+        );
+
+        // Return token directly
+        return ResponseEntity.ok(token);
+
+    } catch (Exception e) {
+
+        // logger.error("Error during admin login", e);
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("An error occurred during admin login");
     }
+}
 
 
     /*
@@ -418,14 +393,11 @@ public class Service {
              */
             String token =
                     tokenService.generateToken(
-                            patient.getEmail(),
-                            "patient"
+                            patient.getEmail()
                     );
 
 
-            return ResponseEntity.ok(
-                    new LoginResponse(token)
-            );
+            return ResponseEntity.ok(token);
 
         } catch (Exception e) {
 

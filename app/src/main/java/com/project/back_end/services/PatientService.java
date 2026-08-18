@@ -1,6 +1,7 @@
 package com.project.back_end.services;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -106,6 +107,63 @@ public class PatientService {
 }
 
 
+public List<AppointmentDTO> filterAppointments(
+        String email,
+        String condition,
+        String doctorName) {
+
+    try {
+
+        // Find patient using email
+        Optional<Patient> patientOptional =
+                patientRepository.findByEmail(email);
+
+        if (patientOptional.isEmpty()) {
+            return List.of();
+        }
+
+        Patient patient = patientOptional.get();
+
+        Long patientId = patient.getId();
+
+        // Convert condition to appointment status
+        int status;
+
+        if ("future".equalsIgnoreCase(condition)) {
+            status = 0;
+        } else if ("past".equalsIgnoreCase(condition)) {
+            status = 1;
+        } else {
+            return List.of();
+        }
+
+        // Find appointments by doctor, patient and status
+        List<Appointment> appointments =
+                appointmentRepository
+                        .findByPatient_IdAndDoctor_NameContainingIgnoreCaseAndStatus(
+                                patientId,
+                                doctorName,
+                                status
+                        );
+
+        return appointments
+                .stream()
+                .map(this::convertToDTO)
+                .toList();
+
+    } catch (Exception e) {
+
+        logger.error(
+                "Error filtering appointments for patient email: {} and doctor: {}",
+                email,
+                doctorName,
+                e
+        );
+
+        return List.of();
+    }
+}
+
     /*
      * =========================================================
      * FILTER BY CONDITION
@@ -116,57 +174,57 @@ public class PatientService {
      * "past"   -> status 1
      */
 
-    @Transactional(readOnly = true)
     public List<AppointmentDTO> filterByCondition(
-            Long patientId,
-            String condition) {
+        String email,
+        String condition) {
 
-        try {
+    try {
 
-            int status;
+        // Find patient using email
+        Optional<Patient> patientOptional =
+                patientRepository.findByEmail(email);
 
-            if ("future".equalsIgnoreCase(condition)) {
-
-                status = 0;
-
-            } else if ("past".equalsIgnoreCase(condition)) {
-
-                status = 1;
-
-            } else {
-
-                logger.warn(
-                        "Invalid appointment condition: {}",
-                        condition
-                );
-
-                return List.of();
-            }
-
-
-            List<Appointment> appointments =
-        appointmentRepository
-                .findByPatient_IdAndStatusOrderByAppointmentTimeAsc(
-                        patientId,
-                        status
-                );
-
-
-            return appointments
-                    .stream()
-                    .map(this::convertToDTO)
-                    .collect(Collectors.toList());
-
-        } catch (Exception e) {
-
-            logger.error(
-                    "Error filtering appointments by condition",
-                    e
-            );
-
+        if (patientOptional.isEmpty()) {
             return List.of();
         }
+
+        Patient patient = patientOptional.get();
+
+        Long patientId = patient.getId();
+
+        int status;
+
+        if ("future".equalsIgnoreCase(condition)) {
+            status = 0;
+        } else if ("past".equalsIgnoreCase(condition)) {
+            status = 1;
+        } else {
+            return List.of();
+        }
+
+        List<Appointment> appointments =
+                appointmentRepository
+                        .findByPatient_IdAndStatusOrderByAppointmentTimeAsc(
+                                patientId,
+                                status
+                        );
+
+        return appointments
+                .stream()
+                .map(this::convertToDTO)
+                .toList();
+
+    } catch (Exception e) {
+
+        logger.error(
+                "Error filtering appointments for patient email: {}",
+                email,
+                e
+        );
+
+        return List.of();
     }
+}
 
 
     /*
@@ -175,39 +233,48 @@ public class PatientService {
      * =========================================================
      */
 
-    @Transactional(readOnly = true)
-    public List<AppointmentDTO> filterByDoctor(
-            Long patientId,
-            String doctorName) {
+   public List<AppointmentDTO> filterByDoctorName(
+        String email,
+        String doctorName) {
 
-        try {
+    try {
 
-            List<Appointment> appointments =
-                    appointmentRepository
-                            .findByPatient_IdAndDoctor_NameContainingIgnoreCase(
-                                    patientId,
-                                    doctorName
-                            );
+        // Find patient using email
+        Optional<Patient> patientOptional =
+                patientRepository.findByEmail(email);
 
-
-            return appointments
-                    .stream()
-                    .map(this::convertToDTO)
-                    .collect(Collectors.toList());
-
-        } catch (Exception e) {
-
-            logger.error(
-                    "Error filtering appointments by doctor: {}",
-                    doctorName,
-                    e
-            );
-
+        if (patientOptional.isEmpty()) {
             return List.of();
         }
+
+        Patient patient = patientOptional.get();
+
+        Long patientId = patient.getId();
+
+        // Find appointments by doctor name and patient ID
+        List<Appointment> appointments =
+                appointmentRepository
+                        .findByPatient_IdAndDoctor_NameContainingIgnoreCase(
+                                patientId,
+                                doctorName
+                        );
+
+        return appointments
+                .stream()
+                .map(this::convertToDTO)
+                .toList();
+
+    } catch (Exception e) {
+
+        logger.error(
+                "Error filtering appointments by doctor for patient email: {}",
+                email,
+                e
+        );
+
+        return List.of();
     }
-
-
+}
     /*
      * =========================================================
      * FILTER BY DOCTOR + CONDITION
@@ -351,5 +418,50 @@ public class PatientService {
     );
 
     return dto;
+}
+
+public List<AppointmentDTO> getAllAppointments(String token) {
+
+    try {
+
+        // Extract patient email from JWT
+        String email = tokenService.extractEmail(token);
+
+        if (email == null || email.isBlank()) {
+            return List.of();
+        }
+
+        // Find patient by email
+        Optional<Patient> patientOptional =
+                patientRepository.findByEmail(email);
+
+        if (patientOptional.isEmpty()) {
+            return List.of();
+        }
+
+        Patient patient = patientOptional.get();
+
+        // Get patient ID
+        Long patientId = patient.getId();
+
+        // Get all appointments
+        List<Appointment> appointments =
+                appointmentRepository.findByPatient_Id(patientId);
+
+        // Convert to DTO
+        return appointments
+                .stream()
+                .map(this::convertToDTO)
+                .toList();
+
+    } catch (Exception e) {
+
+        logger.error(
+                "Error getting appointments for patient",
+                e
+        );
+
+        return List.of();
+    }
 }
 }
